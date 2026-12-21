@@ -1,0 +1,7 @@
+models: [gemini-3.1-flash-lite, gemini-3.5-flash-lite]
+dataset: data/evaluation_tasks.jsonl
+repeats: 3
+seed: 42
+temperature: 0.2
+max_completion_tokens: 512
+interval_seconds: 15
