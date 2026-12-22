@@ -9,7 +9,7 @@ from .metrics import summarize, paired_bootstrap
 def report(directory):
     directory=Path(directory)
     manifest=json.loads((directory/'manifest.json').read_text())
-    df=pd.read_json(directory/'responses.jsonl',lines=True,convert_dates=False,dtype={'task_id':str,'model':str,'normalized':str})
+    df=pd.DataFrame([json.loads(line) for line in (directory/'responses.jsonl').read_text().splitlines()])
     expected={(t,m,r) for t in manifest['task_ids'] for m in manifest['models'] for r in range(1,manifest['repeats']+1)}
     actual=set(zip(df.task_id,df.model,df.trial))
     if actual!=expected or len(df)!=len(expected):

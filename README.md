@@ -1,54 +1,94 @@
 # LLM Evaluation Toolkit
 
-A lightweight, reproducible Python benchmark for comparing two language models on standardized, objectively scored tasks. It separates experimental execution, deterministic scoring and statistical reporting.
+A lightweight Python toolkit for reproducible language-model evaluation. It separates randomized repeated experiments, deterministic scoring, operational reliability and paired statistical inference.
 
-**Status:** offline tests verified locally; live Gemini results pending. No model-performance findings are claimed yet.
+## Results at a glance
 
-## Experiment
+A real Gemini Developer API experiment conducted December 21–22, 2026 evaluated two models on 40 original synthetic tasks with three repetitions per model (240 requests). The original dataset hash and all 240 recorded strict scores were independently verified.
 
-40 original synthetic tasks (10 each: quantitative reasoning, logic, extraction and structured JSON), two models, three trials per task: 240 requests. Gemini 3.1 Flash-Lite and 3.5 Flash-Lite are configurable candidates; verify both are free and available in your project before running. Execution is sequential and shuffled using a fixed seed. Temperature is 0.2; generation is capped at 512 tokens. A seed fixes request order, not model outputs.
+| Metric | Gemini 3.1 Flash-Lite | Gemini 3.5 Flash-Lite |
+|---|---:|---:|
+| Attempts | 120 | 120 |
+| Successful requests | 103 | 113 |
+| Strict accuracy, all attempts | 68.3% | 68.3% |
+| Relaxed accuracy, all attempts (post-hoc) | 80.8% | 83.3% |
+| Strict accuracy, successful requests | 79.6% | 72.6% |
+| Relaxed accuracy, successful requests (post-hoc) | 94.2% | 88.5% |
+| Response consistency | 55.0% | 55.0% |
+| Median successful-request latency | 1.29 s | 0.98 s |
+| Reported total tokens (successful requests) | 4,181 | 5,747 |
 
-## Setup
+**Interpretation.** The two models tied on strict end-to-end accuracy. Gemini 3.5 had fewer recorded request failures and lower observed median latency. Gemini 3.1 had higher accuracy among successful requests, which may reflect selection bias. Neither model demonstrated a clear accuracy advantage: the strict paired task-bootstrap difference (3.5 minus 3.1) was 0.0 percentage points (95% interval −13.3 to +13.3); post-hoc relaxed difference +2.5 pp (−9.2 to +15.0). These intervals are exploratory and are not equivalence tests.
 
-Python 3.11+; from the repository root:
+See [example results](results/example/) for the verified benchmark summary. The original raw records and charts should be retained alongside the summary to enable independent reproduction without an API key.
+
+## Experiment design
+
+- 40 synthetic tasks: 10 each in quantitative reasoning, logic, information extraction and structured JSON.
+- Two models, three trials each, identical tasks and a seeded randomized request order.
+- Temperature 0.2, 512 maximum output tokens, sequential API calls, 15-second inter-request pause by default.
+- Original strict scoring: decimal equivalence for numbers, case/whitespace normalization for text, canonical JSON with duplicate-key and nonfinite-constant rejection.
+- API failures and non-complete generations count as incorrect in end-to-end accuracy. Conditional accuracy excludes API failures. Consistency is the share of tasks where all repeated successful, valid normalized answers agree, even if wrong.
+- Post-hoc sensitivity analysis removes only full JSON Markdown fences and periods after yes/no answers. It does not change answer keys, extract answers from explanatory prose, or replace strict scores. JSON format compliance measures bare parseable JSON among successful JSON requests; it does not establish schema correctness.
+- Paired bootstrap resamples task-level differences in average trial correctness (10,000 draws, seed 42), rather than treating repeated calls as independent tasks.
+
+## Run locally
+
+Python 3.11 or newer. From the repository root:
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e '.[test]'
-pytest -q
+python3 -m pip install -e '.[test]'
+python3 -m pytest -q
 ```
 
-For live evaluation, create a key in a **Free Tier** Google AI Studio project at https://aistudio.google.com/api-keys and verify billing and rate limits in AI Studio. Do not enable billing. Never enter keys into source files, GitHub, or chat. On macOS (default zsh):
+### Reanalyze existing results without an API key
+
+```sh
+python3 -m llm_eval.cli report --results results/example
+python3 -m llm_eval.cli analyze --results results/example
+```
+
+These commands require the original manifest and raw response records in the results directory. The second command verifies the dataset SHA-256, trial grid, and every original strict score, then writes separate sensitivity outputs under `analysis/`. It never overwrites the raw records or strict analysis.
+
+### Run a new live experiment
+
+Create a key in a **Free Tier** [Google AI Studio project](https://aistudio.google.com/api-keys). Verify that billing is disabled and both configured model IDs have free quota. Model availability and quotas can change. The confirmation flag is a manual attestation, not an independent billing check.
+
+On macOS (zsh):
 
 ```zsh
 read -s 'GEMINI_API_KEY?Gemini API key: '
 export GEMINI_API_KEY
-llm-eval run --config config.yaml --confirm-free-plan
-llm-eval report --results results/live
+caffeinate -i python3 -m llm_eval.cli run --config config.yaml --confirm-free-plan
 unset GEMINI_API_KEY
+python3 -m llm_eval.cli report --results results/live
+python3 -m llm_eval.cli analyze --results results/live
 ```
 
-The confirmation flag is a manual attestation, not an independent billing-plan check. Do not use a paid account. The client uses only the Gemini Developer REST API, checks model availability, spaces requests by at least fifteen seconds by default, stops on authorization/quota errors, and does not automatically retry. If rate-limited, check the reset time and rerun the same command to resume. Do not run concurrent processes against the same results directory. Live results are ignored by Git until deliberately reviewed and copied to a publishable example directory.
+Keep the Mac plugged in and lid open; `caffeinate` prevents idle sleep, not lid-closure sleep. On other operating systems omit `caffeinate`. Never commit keys. The direct REST client does not automatically retry or fall back to paid providers. Quota/authentication errors stop the run; after resolving the problem, rerun the same command to resume. Do not run multiple processes against the same results directory. New runs print progress, rough remaining time and UTC timestamps. Older records lack per-request timestamps.
 
-## Outputs
+## Outputs and repository layout
 
-- `manifest.json`: experiment configuration, expected trial grid and dataset SHA-256.
-- `responses.jsonl`: one row per trial, response, correctness, request status, elapsed seconds, returned model and token usage when available.
-- `summary.csv`: aggregate model metrics.
-- `paired_accuracy.json`: paired bootstrap difference and interval.
-- `report.md` and four PNG charts (latency omitted if no successful requests).
+| Location | Purpose |
+|---|---|
+| `config.yaml` | Model IDs, trial counts, seed and generation settings |
+| `data/evaluation_tasks.jsonl` | Original synthetic tasks and answer key |
+| `src/llm_eval/` | API transport, execution, scoring, metrics, reporting, audit |
+| `tests/` | Offline tests, including guardrails and audit validation |
+| `results/live/` | Git-ignored local experiment results |
+| `results/example/` | Curated benchmark results |
+| `manifest.json` / `responses.jsonl` | Experiment provenance and raw trial records |
+| `summary.csv` / `paired_accuracy.json` / `figures/` | Original strict analysis and charts |
+| `analysis/` | Post-hoc sensitivity CSVs, paired intervals, error breakdown and visualization |
 
-## Methodology
+## Limitations
 
-Accuracy = correct trials / scheduled trials; unsuccessful requests and truncated completions count as incorrect. Reliability = successful API responses / scheduled trials. Valid response rate measures parseable/nonempty responses of the requested type, not semantic correctness. Consistency = share of tasks whose repeated successful, valid normalized answers all agree, including consistently wrong answers. Text matching ignores casing and whitespace; numbers use exact decimal equivalence; JSON uses canonical serialization and rejects duplicate keys/nonfinite constants. Strict scoring can penalize otherwise useful prose or equivalent alternative formats. Latency is end-to-end client request time, summarized on successful requests; it is not pure model inference speed.
+This is a small, purposive synthetic benchmark, not a representative model leaderboard. Some prompts were ambiguous (e.g. store ID versus store name); original answers remain unchanged. Format failures and availability differ from reasoning failures. The original run recorded 11 HTTP 503 and 13 transport errors; the host Mac slept during execution, and historical records lack timestamps, so individual affected latency observations cannot be identified. Latency includes client/network overhead; it is not isolated inference speed. Costs are unverified and remain null; reported token counts are not a complete billing estimate. The experiment was run using a free-tier project as attested by the operator.
 
-The paired bootstrap resamples the 40 task-level differences in mean correctness (10,000 draws, fixed seed). It does not treat the 240 calls as independent questions. Its interval is exploratory and does not establish population-level superiority; the dataset is small, purposive and may have ceiling effects. The model size and provider setting are not independently controlled causal variables. Costs remain null until independently verified; token counts are retained. Free-tier execution is not an estimate of commercial inference cost.
+The source data contain synthetic examples only. Tests use artificial fixtures, not fabricated live model results. GitHub Actions runs tests without credentials.
 
-## Tests
+## Portfolio summary
 
-Offline tests exercise scoring, the trial schedule, metrics, reporting and incomplete-result rejection. Test fixtures are explicitly artificial and must never be presented as live model performance. GitHub Actions runs offline tests without credentials.
-
-## Portfolio description
-
-A Python toolkit for reproducible LLM benchmarking, combining randomized repeated evaluations, deterministic scoring, paired statistical analysis and automated comparison reports. Designed to assess model accuracy, consistency, response reliability and latency on a standardized synthetic task set.
+A Python toolkit for evaluating LLM accuracy, output compliance, consistency, reliability and latency with repeated randomized trials, deterministic scoring, task-level paired bootstrap inference, and reproducible reporting. A 240-request Gemini experiment illustrates how scoring choices and service availability can change apparent model performance.

@@ -1,0 +1,9 @@
+model,category,attempts,strict_correct,relaxed_correct,recovered
+gemini-3.1-flash-lite,extraction,30,25,25,0
+gemini-3.1-flash-lite,logic,30,19,25,6
+gemini-3.1-flash-lite,quantitative,30,25,25,0
+gemini-3.1-flash-lite,structured,30,13,22,9
+gemini-3.5-flash-lite,extraction,30,29,29,0
+gemini-3.5-flash-lite,logic,30,22,24,2
+gemini-3.5-flash-lite,quantitative,30,20,20,0
+gemini-3.5-flash-lite,structured,30,11,27,16

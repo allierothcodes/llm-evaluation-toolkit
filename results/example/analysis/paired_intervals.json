@@ -1,0 +1,16 @@
+{
+  "strict": {
+    "model_a": "gemini-3.1-flash-lite",
+    "model_b": "gemini-3.5-flash-lite",
+    "difference": 0,
+    "lower": -0.13333333333333333,
+    "upper": 0.13333333333333333
+  },
+  "relaxed_post_hoc": {
+    "model_a": "gemini-3.1-flash-lite",
+    "model_b": "gemini-3.5-flash-lite",
+    "difference": 0.025,
+    "lower": -0.09166666666666667,
+    "upper": 0.15
+  }
+}

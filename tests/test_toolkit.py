@@ -69,6 +69,10 @@ def test_resume_and_quota_stop(monkeypatch,tmp_path):
     cli.run(config,out,True)
     assert len((out/'responses.jsonl').read_text().splitlines())==6
     assert len(calls)==7
+    saved=list(map(json.loads,(out/'responses.jsonl').read_text().splitlines()))
+    assert all(r['started_at'] and r['finished_at'] for r in saved)
+    cli.run(config,out,True)
+    assert len(calls)==7
 
 def test_gemini_response(monkeypatch):
     from llm_eval import models
