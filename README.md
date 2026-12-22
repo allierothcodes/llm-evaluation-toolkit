@@ -20,7 +20,9 @@ A real Gemini Developer API experiment conducted December 21–22, 2026 evaluate
 
 **Interpretation.** The two models tied on strict end-to-end accuracy. Gemini 3.5 had fewer recorded request failures and lower observed median latency. Gemini 3.1 had higher accuracy among successful requests, which may reflect selection bias. Neither model demonstrated a clear accuracy advantage: the strict paired task-bootstrap difference (3.5 minus 3.1) was 0.0 percentage points (95% interval −13.3 to +13.3); post-hoc relaxed difference +2.5 pp (−9.2 to +15.0). These intervals are exploratory and are not equivalence tests.
 
-See [example results](results/example/) for the verified benchmark summary. The original raw records and charts should be retained alongside the summary to enable independent reproduction without an API key.
+![Strict and relaxed accuracy comparison](results/example/figures/comparison.svg)
+
+See [example results](results/example/) for the original 240 response records, manifest, verified benchmark summary, error breakdown and additional charts. The full analysis can be reproduced without an API key.
 
 ## Experiment design
 
@@ -87,7 +89,7 @@ Keep the Mac plugged in and lid open; `caffeinate` prevents idle sleep, not lid-
 
 This is a small, purposive synthetic benchmark, not a representative model leaderboard. Some prompts were ambiguous (e.g. store ID versus store name); original answers remain unchanged. Format failures and availability differ from reasoning failures. The original run recorded 11 HTTP 503 and 13 transport errors; the host Mac slept during execution, and historical records lack timestamps, so individual affected latency observations cannot be identified. Latency includes client/network overhead; it is not isolated inference speed. Costs are unverified and remain null; reported token counts are not a complete billing estimate. The experiment was run using a free-tier project as attested by the operator.
 
-The source data contain synthetic examples only. Tests use artificial fixtures, not fabricated live model results. GitHub Actions runs tests without credentials.
+The evaluation prompts and expected answers are synthetic; the stored responses are real Gemini API outputs. Tests use artificial fixtures, not fabricated live model results. GitHub Actions runs tests without credentials.
 
 ## Portfolio summary
 
