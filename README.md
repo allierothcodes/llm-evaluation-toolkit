@@ -94,3 +94,11 @@ The evaluation prompts and expected answers are synthetic; the stored responses 
 ## Portfolio summary
 
 A Python toolkit for evaluating LLM accuracy, output compliance, consistency, reliability and latency with repeated randomized trials, deterministic scoring, task-level paired bootstrap inference, and reproducible reporting. A 240-request Gemini experiment illustrates how scoring choices and service availability can change apparent model performance.
+
+## Copyright & usage
+
+Copyright © 2026 Allie Roth. All rights reserved in original material to the extent those rights are held.
+
+This repository is published for professional portfolio and technical evaluation purposes. No open-source license is granted. Except as permitted by applicable law, GitHub's Terms of Service, or applicable third-party licenses, reproduction, redistribution, modification and commercial use of the original material require prior written permission.
+
+Third-party software remains subject to its own licenses. The included benchmark responses are Gemini API-generated outputs, identified as such in the experiment records; their use is subject to applicable [Gemini API terms](https://ai.google.dev/gemini-api/terms). This notice does not claim exclusive rights in third-party or AI-generated material.
